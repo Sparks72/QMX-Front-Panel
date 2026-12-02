@@ -1,0 +1,1667 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>QMX Front Panel</title>
+<style>
+  :root{
+    --bg:#07090c;
+    --card1:rgba(255,255,255,.05);
+    --card2:rgba(0,0,0,.30);
+    --stroke:rgba(255,255,255,.10);
+    --stroke2:rgba(255,255,255,.14);
+    --text:#e7eef8;
+    --muted:#aab6c6;
+    --good:#34d399;
+    --bad:#fb7185;
+    --accent:#2dd4bf;
+    --shadow:0 18px 50px rgba(0,0,0,.55);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+ body{
+  margin:0;
+  padding:clamp(10px,2.6vw,26px);
+  /* keep your background etc */
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  overflow:hidden;
+}
+
+
+  /* ======= KEY: Flex layout with fixed side rails ======= */
+  .radio{
+  width:min(1250px,100%);
+  max-width:100%;
+  border-radius:18px;
+  border:1px solid rgba(255,255,255,.08);
+  background: linear-gradient(180deg, #0d1117, #0a0d12);
+  box-shadow: var(--shadow);
+  overflow:hidden;
+  padding:clamp(12px,1.6vw,18px);
+  display:flex;
+  gap:clamp(10px,1.2vw,18px);
+
+  min-height:0;
+  height: calc(100vh - 2*clamp(10px,2.6vw,26px));
+  max-height: calc(100vh - 2*clamp(10px,2.6vw,26px));
+}
+.col{ min-height:0; }
+.left,.right{ overflow:auto; }
+
+
+  .col{
+    background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+    border:1px solid rgba(255,255,255,.07);
+    border-radius:14px;
+    padding:clamp(10px,1.2vw,14px);
+    display:flex;
+    flex-direction:column;
+    gap:clamp(10px,1.2vw,14px);
+    min-width:0; /* IMPORTANT: allow shrink */
+  }
+
+  /* Fixed rails */
+  .left{flex:0 0 300px; max-width:300px}
+  .right{flex:0 0 380px; max-width:380px}
+  /* Centre grows */
+  .mid{flex:1 1 auto; overflow:hidden}
+
+  @media (max-width: 1080px){
+    .radio{flex-direction:column; min-height:auto}
+    .left,.right{flex:0 0 auto; max-width:none}
+  }
+
+  .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+  .spacer{flex:1}
+
+  .badge{
+    font-size:12px;
+    color:rgba(231,238,248,.92);
+    border:1px solid rgba(255,255,255,.12);
+    background: rgba(0,0,0,.25);
+    padding:6px 10px;
+    border-radius:999px;
+    display:inline-flex;
+    gap:8px;
+    align-items:center;
+    white-space:nowrap;
+  }
+  .dot{width:8px;height:8px;border-radius:50%}
+  .dot.off{background:#3b4452}
+  .dot.on{background:var(--good); box-shadow:0 0 10px rgba(52,211,153,.8)}
+  .dot.tx{background:var(--bad); box-shadow:0 0 10px rgba(251,113,133,.8)}
+
+  .btn{
+    appearance:none;
+    border:1px solid rgba(255,255,255,.14);
+    background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+    color:var(--text);
+    padding:10px 12px;
+    border-radius:12px;
+    font-weight:700;
+    cursor:pointer;
+    user-select:none;
+  }
+  .btn:disabled{opacity:.55; cursor:not-allowed}
+  .btn:active{transform: translateY(1px)}
+
+  select, input[type="number"], input[type="range"]{width:100%}
+  select, input[type="number"]{
+    background: rgba(0,0,0,.25);
+    color:var(--text);
+    border:1px solid rgba(255,255,255,.14);
+    border-radius:10px;
+    padding:10px 10px;
+    outline:none;
+  }
+  label{font-size:12px; color:var(--muted)}
+  .mini{font-size:12px; color:var(--muted); line-height:1.35}
+
+  .panel{
+    background: rgba(0,0,0,.25);
+    border:1px solid rgba(255,255,255,.10);
+    border-radius: 12px;
+    padding:10px;
+  }
+  .panel h3{margin:0 0 10px 0; font-size:12px; letter-spacing:.3px}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+
+  /* Mid screen */
+  .screen{
+    background: linear-gradient(180deg, #061018, #040b10);
+    border:1px solid rgba(255,255,255,.10);
+    border-radius:14px;
+    padding:clamp(10px,1.1vw,12px);
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,.35);
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    min-height:0;
+    height:100%;
+  }
+  .screen-top{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .mode-chip{
+    font-size:12px;
+    font-weight:900;
+    color:#072b24;
+    background: linear-gradient(180deg, rgba(45,212,191,.95), rgba(45,212,191,.75));
+    padding:6px 10px;
+    border-radius:10px;
+    white-space:nowrap;
+  }
+  .freq{
+    margin-left:auto;
+    font-variant-numeric: tabular-nums;
+    font-weight:900;
+    letter-spacing:.7px;
+    font-size: clamp(22px, 3.0vw, 36px);
+    display:flex; gap:6px; align-items:baseline;
+    white-space:nowrap;
+  }
+  .freq small{font-size:.52em; color:rgba(231,238,248,.78); font-weight:800}
+
+  .meters{display:flex; gap:10px; flex-wrap:wrap}
+  .meter{
+    flex:1 1 220px;
+    background: rgba(0,0,0,.25);
+    border:1px solid rgba(255,255,255,.10);
+    border-radius:12px;
+    padding:10px;
+    min-width:0;
+  }
+  .meter .head{display:flex; justify-content:space-between; gap:10px}
+  .meter .name{font-size:12px; color:var(--muted); font-weight:800}
+  .meter .val{font-size:12px; font-weight:900; font-variant-numeric:tabular-nums}
+  .bar{height:10px; border-radius:999px; background: rgba(255,255,255,.08); overflow:hidden; margin-top:8px}
+  .bar > i{display:block; height:100%; width:0%; background: linear-gradient(90deg, rgba(45,212,191,.9), rgba(59,130,246,.85)); border-radius:999px; transition:width .12s ease}
+
+  .scope-wrap{
+    display:grid;
+    grid-template-rows: 1fr 1fr;
+    gap:10px;
+    min-height:0;
+    flex:1 1 auto;
+  }
+  .scopeIQ canvas.scope, .scopeIQ .wfWrap{cursor:crosshair}
+  canvas.scope{
+    width:100%;
+    height:100%;
+    border-radius:12px;
+    background: linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.55));
+    border:1px solid rgba(255,255,255,.10);
+    display:block;
+  }
+
+  .footerline{
+    display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    font-size:12px; color:rgba(231,238,248,.75)
+  }
+  .kbd{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+    font-size: 11px;
+    padding: 2px 6px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 8px;
+    background: rgba(0,0,0,.25);
+    color: rgba(231,238,248,.85);
+    white-space:nowrap;
+  }
+
+  /* Right dial */
+  .right-top{display:flex; flex-direction:column; gap:12px; min-height:0}
+  .dial{
+    width:100%;
+    aspect-ratio:1/1;
+    border-radius:50%;
+    background:
+      radial-gradient(circle at 35% 30%, rgba(255,255,255,.18), transparent 35%),
+      radial-gradient(circle at 50% 55%, rgba(0,0,0,.35), rgba(0,0,0,.86) 62%),
+      linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.02));
+    border:1px solid rgba(255,255,255,.12);
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,.35), 0 18px 40px rgba(0,0,0,.45);
+    position:relative;
+    user-select:none;
+    touch-action:none;
+    overflow:hidden;
+  }
+  .dial canvas{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+  .dial .hint{
+    position:absolute; left:50%; bottom:10px; transform:translateX(-50%);
+    font-size:12px; color:rgba(231,238,248,.75);
+    background: rgba(0,0,0,.35);
+    border:1px solid rgba(255,255,255,.12);
+    padding:6px 10px;
+    border-radius:999px;
+    white-space:nowrap;
+  }
+  /* Keep the dial perfectly round and stop it shrinking */
+.dial{
+  aspect-ratio: 1 / 1;
+  flex: 0 0 auto;      /* don’t shrink */
+}
+
+/* If right column scrolls, keep dial visible */
+.right-top{ min-height: 0; }
+
+  
+  #bandBtns { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+@media (max-width:1080px){ #bandBtns { grid-template-columns:repeat(4,1fr); } }
+@media (max-width:640px){  #bandBtns { grid-template-columns:repeat(3,1fr); } }
+.wfWrap{ position:relative; width:100%; height:100%; }
+#wfCanvas, #wfOverlay{ position:absolute; inset:0; }
+#wfOverlay{ pointer-events:none; background:transparent; }
+
+.btnMode.active{
+  border-color: rgba(45,212,191,.75);
+  box-shadow: 0 0 0 2px rgba(45,212,191,.15) inset;
+}
+
+
+</style>
+</head>
+<body>
+<div class="radio" role="application" aria-label="QMX web front panel">
+  <section class="col left">
+    <div class="row">
+      <span class="badge"><span class="dot off" id="dotCat"></span>CAT</span>
+      <span class="badge"><span class="dot off" id="dotAudio"></span>AUDIO</span>
+      <span class="badge"><span class="dot off" id="dotTx"></span><span id="txLabel">RX</span></span>
+      <span class="spacer"></span>
+      <span class="badge">QMX</span>
+    </div>
+
+    <div class="panel">
+      <h3>Connections</h3>
+      <div class="grid2">
+        <button class="btn" id="btnSerial">Connect CAT</button>
+        <button class="btn" id="btnSerialClose" disabled>Disconnect</button>
+      </div>
+      <div style="height:10px"></div>
+      <div class="grid2">
+        <button class="btn" id="btnAudio">Connect Audio</button>
+        <button class="btn" id="btnAudioStop" disabled>Stop Audio</button>
+      </div>
+      <div style="height:10px"></div>
+      <label for="audioDevice">Audio input device</label>
+      <select id="audioDevice"></select>
+      <label for="scopeSpan" style="margin-top:10px">Scope view</label>
+      <select id="scopeSpan">
+        <option value="a3">Audio 0–3 kHz (SSB / CW)</option>
+        <option value="a6">Audio 0–6 kHz</option>
+        <option value="a24">Audio 0–24 kHz (everything)</option>
+        <option value="iq">IQ 48 kHz wide view (PC receiver)</option>
+      </select>
+      <div class="row" id="iqSwapRow" style="gap:10px; align-items:center; margin-top:6px; display:none">
+        <label class="row" style="gap:6px; align-items:center; margin:0">
+          <input type="checkbox" id="iqSwap">
+          <span class="mini" style="color:#e7eef8" title="Use if signals move the wrong way when you tune">Swap I/Q</span>
+        </label>
+        <span class="mini" style="color:#e7eef8" title="Must match the QMX CW sidetone setting">CW pitch</span>
+        <input id="iqPitch" type="number" min="300" max="1200" step="10" value="700" style="width:70px">
+      </div>
+      <div style="margin-top:10px" class="mini">
+        CAT connects by USB (virtual COM port, no baud rate to set). Audio uses Web Audio.
+      </div>
+	  <div style="height:10px"></div>
+
+<label class="row" style="gap:10px; align-items:center">
+  <input type="checkbox" id="audMonitor">
+  <span class="mini" style="color:#e7eef8">Monitor to speakers</span>
+</label>
+
+<label for="audMonVol">Monitor volume</label>
+<input id="audMonVol" type="range" min="0" max="1" step="0.01" value="0.25">
+<div class="mini">Tip: use headphones to avoid feedback.</div>
+
+	<label for="boostDb">DSP loudness boost</label>
+<input id="boostDb" type="range" min="0" max="30" step="1" value="12">
+<div class="mini">Boost: <span id="boostDbVal">12</span> dB</div>
+  
+	  
+    </div>
+
+    <div class="panel">
+      <h3>Front-panel knobs</h3>
+
+      <label for="vol">AF Gain (AG)</label>
+      <input id="vol" type="range" min="0" max="255" value="120"/>
+      <div class="row">
+        <span class="mini">0 … 255</span><span class="spacer"></span>
+        <span class="badge">AG=<span id="volVal">120</span></span>
+      </div>
+
+      <div style="height:10px"></div>
+
+      <label for="rfg">RF Gain (RG dB)</label>
+      <input id="rfg" type="range" min="0" max="90" value="54"/>
+      <div class="row">
+        <span class="mini">0 … 90 dB</span><span class="spacer"></span>
+        <span class="badge">RG=<span id="rfgVal">54</span>dB</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>CAT console</h3>
+      <div class="row" style="flex-wrap:nowrap">
+        <input id="catLine" type="number" step="1" value="7030000"/>
+        <button class="btn" id="btnSetHz">Set Hz (FA)</button>
+      </div>
+      <div class="mini" style="margin-top:8px">
+        Uses <span class="kbd">FA</span> (VFO A), polls <span class="kbd">IF</span> + <span class="kbd">SM</span>.
+      </div>
+    </div>
+  </section>
+
+  <section class="col mid">
+    <div class="screen">
+      <div class="screen-top">
+        <span class="mode-chip" id="modeChip">—</span>
+        <span class="badge">VFO: <span id="vfoLabel">A</span></span>
+        <span class="badge">RIT: <span id="ritLabel">0</span> Hz</span>
+        <span class="badge">Split: <span id="splitLabel">OFF</span></span>
+        <span class="freq" id="freqReadout">7.030.000 <small>Hz</small></span>
+      </div>
+
+      <div class="meters">
+        <div class="meter">
+          <div class="head"><div class="name">S-meter (SM)</div><div class="val" id="smVal">—</div></div>
+          <div class="bar"><i id="smBar"></i></div>
+        </div>
+        <div class="meter">
+          <div class="head"><div class="name">Audio level</div><div class="val" id="audVal">—</div></div>
+          <div class="bar"><i id="audBar"></i></div>
+        </div>
+		<div class="meter">
+  <div class="head"><div class="name">SWR</div><div class="val" id="swrVal">—</div></div>
+  <div class="bar"><i id="swrBar"></i></div>
+</div>
+
+      </div>
+
+      <div class="scope-wrap">
+        <canvas class="scope" id="specCanvas"></canvas>
+        <div class="wfWrap">
+  <canvas class="scope" id="wfCanvas"></canvas>
+  <canvas class="scope wfOverlay" id="wfOverlay"></canvas>
+</div>
+      </div>
+
+      <div class="footerline">
+        <span>Dial: drag / wheel • Step: <span class="kbd">1</span>/<span class="kbd">10</span>/<span class="kbd">100</span>/<span class="kbd">1k</span>/<span class="kbd">10k</span></span>
+        <span>Status: <span id="statusLine">Idle</span></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="col right">
+    <div class="right-top">
+      <div class="dial" id="dial">
+        <canvas id="dialCanvas"></canvas>
+        <div class="hint" id="dialHint">Drag to tune • Wheel for fine</div>
+      </div>
+
+      <div class="panel">
+        <h3>Tuning</h3>
+        <label for="stepSel">Step (Hz)</label>
+        <select id="stepSel">
+          <option value="1">1</option>
+          <option value="10" selected>10</option>
+          <option value="100">100</option>
+          <option value="1000">1,000</option>
+          <option value="10000">10,000</option>
+        </select>
+		<div style="height:10px"></div>
+
+<div class="panel">
+  <h3>Mode</h3>
+  <div class="grid2">
+    <button class="btn btnMode" id="btnModeCw">CW</button>
+    <button class="btn btnMode" id="btnModeDigi">DIGI</button>
+    <button class="btn btnMode" id="btnModeUsb">USB</button>
+    <button class="btn btnMode" id="btnModeLsb">LSB</button>
+  </div>
+  <div class="mini" style="margin-top:8px">
+    DIGI = PC audio (SS0). USB/LSB = mic (SS2).
+  </div>
+</div>
+
+		<div class="panel">
+  <h3>Bands</h3>
+  <div id="bandBtns" class="band-grid"></div>
+</div>
+
+
+        <div style="height:10px"></div>
+        <div class="grid2">
+          <button class="btn" id="btnTx" disabled>TX</button>
+          <button class="btn" id="btnRx" disabled>RX</button>
+        </div>
+
+        <div style="height:10px"></div>
+        <div class="grid2">
+          <button class="btn" id="btnVfoA" disabled>VFO A</button>
+          <button class="btn" id="btnVfoB" disabled>VFO B</button>
+        </div>
+
+        <div style="height:10px"></div>
+        <div class="grid2">
+          <button class="btn" id="btnSplit" disabled>Split</button>
+          <button class="btn" id="btnQuery" disabled>Poll now</button>
+        </div>
+
+        <div class="mini" style="margin-top:10px">
+          TX/RX uses <span class="kbd">TX;</span>/<span class="kbd">RX;</span>. VFO uses <span class="kbd">FR</span>/<span class="kbd">FT</span>.
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Notes</h3>
+        <div class="mini">
+          Select the QMX audio input device, then “Connect Audio”. CAT needs Chrome/Edge.
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+  const pad = (n,w)=>String(n).padStart(w,"0");
+  const fmtHzPretty = (hz)=>{
+    const s = String(Math.round(hz));
+    const parts=[]; for(let i=s.length;i>0;i-=3) parts.unshift(s.slice(Math.max(0,i-3),i));
+    return parts.join(".");
+  };
+  const hzToFA = (hz)=>"FA"+pad(Math.round(hz),11)+";";
+
+  const dotCat=$("dotCat"), dotAudio=$("dotAudio"), dotTx=$("dotTx"), txLabel=$("txLabel");
+  const modeChip=$("modeChip"), freqReadout=$("freqReadout"), statusLine=$("statusLine");
+  const vfoLabel=$("vfoLabel"), ritLabel=$("ritLabel"), splitLabel=$("splitLabel");
+  const smVal=$("smVal"), smBar=$("smBar"), audVal=$("audVal"), audBar=$("audBar");
+
+  const btnSerial=$("btnSerial"), btnSerialClose=$("btnSerialClose");
+  const btnAudio=$("btnAudio"), btnAudioStop=$("btnAudioStop");
+  const audioDevice=$("audioDevice");
+
+  const vol=$("vol"), volVal=$("volVal"), rfg=$("rfg"), rfgVal=$("rfgVal");
+  const catLine=$("catLine"), btnSetHz=$("btnSetHz");
+  const stepSel=$("stepSel"), btnTx=$("btnTx"), btnRx=$("btnRx"), btnVfoA=$("btnVfoA"), btnVfoB=$("btnVfoB"), btnSplit=$("btnSplit"), btnQuery=$("btnQuery");
+const wfOverlay = document.getElementById("wfOverlay");
+
+  const specCanvas=$("specCanvas"), wfCanvas=$("wfCanvas");
+  const dial=$("dial"), dialCanvas=$("dialCanvas");
+  const swrVal = $("swrVal"), swrBar = $("swrBar");
+
+const btnModeCw   = $("btnModeCw");
+const btnModeDigi = $("btnModeDigi");
+const btnModeUsb  = $("btnModeUsb");
+const btnModeLsb  = $("btnModeLsb");
+
+
+  const state={
+    hz:7030000, step:10, mode:"—", tx:false, vfoRx:"A", split:false, rit:0,
+    audioOk:false, audioCtx:null, analyser:null, stream:null, fftData:null, timeData:null, audRms:0,
+    catOk:false, port:null, reader:null, writer:null, readBuf:"", q:[], inflight:false, poll:null, lastWrite:0,
+    raf:0,
+    dialAngle:0, lastLocalTune:0,
+	monitorGain: null,
+monitorOn: false,
+monitorVol: 0.25,
+bandMin: null,
+bandMax: null,
+bandName: "",
+preGain: null,
+comp: null,
+limiter: null,
+postGain: null,
+boostDb: 12,
+uiMode: "—",         // CW / USB / LSB / DIGI (UI label)
+sideband: 0,         // 0=USB, 1=LSB (from Q1)
+swr: null,
+md: null,        // 3/6/7/9 from MD or IF
+sideband: null,  // 0 USB / 1 LSB from Q1
+ssSrc: null,     // 0 PC / 1 test / 2 mic from SS
+uiMode: "—"     // CW / USB / LSB / DIGI
+           // numeric like 1.21
+
+
+  };
+
+  const setStatus=(s)=>statusLine.textContent=s;
+
+  const setCatUi = (on) => {
+  state.catOk = on;
+  dotCat.className = "dot " + (on ? "on" : "off");
+  btnSerial.disabled = on;
+  btnSerialClose.disabled = !on;
+
+  [
+    btnTx,btnRx,btnVfoA,btnVfoB,btnSplit,btnQuery,
+    btnModeCw,btnModeDigi,btnModeUsb,btnModeLsb
+  ].filter(Boolean).forEach(b => b.disabled = !on);
+};
+
+  const setAudioUi=(on)=>{
+    state.audioOk=on;
+    dotAudio.className="dot "+(on?"on":"off");
+    btnAudio.disabled=on;
+    btnAudioStop.disabled=!on;
+  };
+  const setTxUi=(tx)=>{
+   state.tx = !!tx;
+
+  // RX should be green, TX should be red
+  dotTx.className = "dot " + (tx ? "tx" : "on");
+  txLabel.textContent = tx ? "TX" : "RX";
+	if(tx && state.catOk) queueCat("SW;");
+if(!tx) renderSWR(null);
+
+	
+  };
+  const renderFreq=()=>{
+    freqReadout.innerHTML=`${fmtHzPretty(state.hz)} <small>Hz</small>`;
+    catLine.value=Math.round(state.hz);
+  };
+  const renderSm=(v)=>{
+    if(v==null){smVal.textContent="—"; smBar.style.width="0%"; return;}
+    smVal.textContent=String(v);
+    const n=Number(v);
+    const pct=Number.isFinite(n) ? clamp(n/120,0,1) : 0;
+    smBar.style.width=(pct*100).toFixed(1)+"%";
+  };
+  const renderAudio=()=>{
+    if(!state.audioOk){audVal.textContent="—"; audBar.style.width="0%"; return;}
+    audVal.textContent=state.audRms.toFixed(3);
+    const pct=clamp(state.audRms/0.18,0,1);
+    audBar.style.width=(pct*100).toFixed(1)+"%";
+  };
+
+  // ===== Canvas resize (DPR correct) =====
+function fitCss(canvas){
+  const dpr = Math.max(1, Math.min(2.5, window.devicePixelRatio || 1));
+  const r = canvas.getBoundingClientRect();
+
+  const cssW = Math.max(1, Math.floor(r.width));
+  const cssH = Math.max(1, Math.floor(r.height));
+  const pxW  = Math.max(1, Math.floor(cssW * dpr));
+  const pxH  = Math.max(1, Math.floor(cssH * dpr));
+
+  if (canvas.width !== pxW || canvas.height !== pxH){
+    canvas.width = pxW;
+    canvas.height = pxH;
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);   // <-- IMPORTANT for CSS-space drawing
+  return { ctx, w: cssW, h: cssH, dpr, pxW, pxH };
+}
+
+function fitPx(canvas){
+  const dpr = Math.max(1, Math.min(2.5, window.devicePixelRatio || 1));
+  const r = canvas.getBoundingClientRect();
+
+  const cssW = Math.max(1, Math.floor(r.width));
+  const cssH = Math.max(1, Math.floor(r.height));
+  const pxW  = Math.max(1, Math.floor(cssW * dpr));
+  const pxH  = Math.max(1, Math.floor(cssH * dpr));
+
+  if (canvas.width !== pxW || canvas.height !== pxH){
+    canvas.width = pxW;
+    canvas.height = pxH;
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(1,0,0,1,0,0);       // pixel-space
+  ctx.imageSmoothingEnabled = false;
+  return { ctx, w: cssW, h: cssH, dpr, pxW, pxH };
+}
+
+
+  // ===== Scope + waterfall =====
+  // Span choices. Audio modes show 0..N kHz of the receive audio (USB audio
+  // from the QMX only has ~3 kHz of signal in it, so showing all 24 kHz
+  // wastes most of the screen). IQ mode switches the QMX to I/Q output (Q91)
+  // and shows +/-24 kHz around the dial frequency - in IQ mode there is no
+  // demodulated audio, so the monitor is muted.
+  const SPANS = {
+    a3:  {iq:false, hz:3000},
+    a6:  {iq:false, hz:6000},
+    a24: {iq:false, hz:24000},
+    iq:  {iq:true,  hz:48000}
+  };
+  const scope = {
+    span: (()=>{ try{ const v=localStorage.getItem("c7300-span"); return SPANS[v]?v:"a3"; }catch(e){ return "a3"; } })(),
+    swap: (()=>{ try{ return localStorage.getItem("c7300-iqswap")==="1"; }catch(e){ return false; } })(),
+    cols:null, floor:-110, frame:-1,
+    iqN:4096, iqI:null, iqQ:null, iqPos:0, fft:null, fftRe:null, fftIm:null, win:null, avg:null,
+    sp:null, sink:null, fbuf:null
+  };
+  const isIQ = ()=>SPANS[scope.span].iq;
+  const scopeSpan=$("scopeSpan"), iqSwapRow=$("iqSwapRow"), iqSwap=$("iqSwap"), iqPitchBox=$("iqPitch");
+
+  // Plain radix-2 complex FFT (in place)
+  function makeFFT(N){
+    const bits=Math.round(Math.log2(N)), rev=new Uint32Array(N), cs=new Float64Array(N/2), sn=new Float64Array(N/2);
+    for(let i=0;i<N;i++){ let r=0; for(let b=0;b<bits;b++) r|=((i>>b)&1)<<(bits-1-b); rev[i]=r; }
+    for(let k=0;k<N/2;k++){ cs[k]=Math.cos(2*Math.PI*k/N); sn[k]=-Math.sin(2*Math.PI*k/N); }
+    return function(re,im){
+      for(let i=0;i<N;i++){ const j=rev[i]; if(j>i){ let t=re[i]; re[i]=re[j]; re[j]=t; t=im[i]; im[i]=im[j]; im[j]=t; } }
+      for(let size=2; size<=N; size<<=1){
+        const half=size>>1, step=N/size;
+        for(let s=0;s<N;s+=size){
+          for(let k=0;k<half;k++){
+            const wr=cs[k*step], wi=sn[k*step], a=s+k, b=a+half;
+            const tr=re[b]*wr-im[b]*wi, ti=re[b]*wi+im[b]*wr;
+            re[b]=re[a]-tr; im[b]=im[a]-ti; re[a]+=tr; im[a]+=ti;
+          }
+        }
+      }
+    };
+  }
+
+  // ===== PC receiver for IQ mode (ported from Radio Room) =====
+  // In IQ mode the QMX sends the whole 48 kHz band and no demodulated audio.
+  // The dial sits 12 kHz above the centre of the I/Q band (12 kHz + CW pitch
+  // in CW mode). This mixes the station on the dial down, filters it to the
+  // passband for the mode (overlap-save FFT filter), demodulates, applies AGC.
+  const iqPitch = ()=>{ const v=Number(iqPitchBox.value); return Number.isFinite(v)&&v>=300&&v<=1200 ? v : 700; };
+  const iqOff = ()=>12000 + (state.uiMode==="CW" ? iqPitch() : 0);
+  function iqPassband(){
+    const pitch=iqPitch();
+    switch(state.uiMode){
+      case "LSB":  return {lo:-2700, hi:-300, shift:0};
+      case "CW":   return {lo:pitch-250, hi:pitch+250, shift:-pitch};
+      case "DIGI": return {lo:100, hi:3000, shift:0};
+      default:     return {lo:300, hi:2700, shift:0};      // USB
+    }
+  }
+  function iqDesign(d, lo, hi, fs){
+    const M=d.M, L=1025, mid=(L-1)/2, fc=(lo+hi)/2, cut=(hi-lo)/2;
+    d.hRe.fill(0); d.hIm.fill(0);
+    for(let n=0;n<L;n++){
+      const m=n-mid;
+      const sinc = m===0 ? 2*cut/fs : Math.sin(2*Math.PI*cut*m/fs)/(Math.PI*m);
+      const w=0.42-0.5*Math.cos(2*Math.PI*n/(L-1))+0.08*Math.cos(4*Math.PI*n/(L-1));
+      const h=sinc*w, a=2*Math.PI*fc*m/fs;
+      d.hRe[n]=h*Math.cos(a); d.hIm[n]=h*Math.sin(a);
+    }
+    d.fft(d.hRe, d.hIm);
+  }
+  function iqDemodBlock(iData, qData, out, fs){
+    if(!scope.iqd){
+      const N=iData.length, M=N*2;
+      scope.iqd={N, M, fft:makeFFT(M), hRe:new Float64Array(M), hIm:new Float64Array(M),
+        histRe:new Float64Array(N), histIm:new Float64Array(N), wRe:new Float64Array(M), wIm:new Float64Array(M),
+        key:"", phase:0, env:0};
+    }
+    const d=scope.iqd, N=d.N, M=d.M, pb=iqPassband(), offset=iqOff();
+    const key=pb.lo+"|"+pb.hi+"|"+fs;
+    if(key!==d.key){ iqDesign(d, pb.lo, pb.hi, fs); d.key=key; d.env=0; }
+    d.wRe.set(d.histRe,0); d.wIm.set(d.histIm,0);
+    const step=-2*Math.PI*(offset+pb.shift)/fs;
+    let ph=d.phase;
+    for(let n=0;n<N;n++){
+      const c=Math.cos(ph), sn=Math.sin(ph), x=iData[n], y=qData[n];
+      const re=x*c-y*sn, im=x*sn+y*c;
+      d.wRe[N+n]=re; d.wIm[N+n]=im; d.histRe[n]=re; d.histIm[n]=im;
+      ph+=step;
+    }
+    d.phase=ph%(2*Math.PI);
+    d.fft(d.wRe, d.wIm);
+    for(let k=0;k<M;k++){
+      const a=d.wRe[k], b=d.wIm[k], hr=d.hRe[k], hi=d.hIm[k];
+      d.wRe[k]=a*hr-b*hi; d.wIm[k]=-(a*hi+b*hr);
+    }
+    d.fft(d.wRe, d.wIm);
+    // AGC; the monitor volume slider sets the loudness
+    const target=0.25, maxGain=4000;
+    for(let n=0;n<N;n++){
+      const s=(d.wRe[N+n]/M)*2;
+      const as=Math.abs(s);
+      d.env = as>d.env ? d.env+(as-d.env)*0.02 : d.env*0.99993;
+      const g=Math.min(maxGain, target/(d.env+1e-9));
+      const v=s*g;
+      out[n] = v>1 ? 1 : v<-1 ? -1 : v;
+    }
+  }
+
+  // Stereo tap for IQ: feeds the wide scope and the PC receiver. The receiver's
+  // audio replaces the normal audio path into the monitor (speakers).
+  function iqTapStart(){
+    if(!state.audioCtx || !state.srcNode || scope.sp) return;
+    const N=scope.iqN, B=2048;
+    scope.iqI=new Float32Array(N); scope.iqQ=new Float32Array(N); scope.iqPos=0;
+    scope.fft=makeFFT(N); scope.fftRe=new Float64Array(N); scope.fftIm=new Float64Array(N);
+    scope.win=new Float64Array(N); for(let i=0;i<N;i++) scope.win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1));
+    scope.avg=null; scope.iqd=null;
+    const bi=new Float32Array(B), bq=new Float32Array(B);
+    const sp=state.audioCtx.createScriptProcessor(B,2,2);
+    sp.onaudioprocess=(e)=>{
+      const ib=e.inputBuffer, L=ib.getChannelData(0), R=ib.numberOfChannels>1?ib.getChannelData(1):L;
+      const oL=e.outputBuffer.getChannelData(0), oR=e.outputBuffer.getChannelData(1);
+      const n=L.length;
+      let si=0, sq=0; for(let i=0;i<n;i++){ si+=L[i]; sq+=R[i]; }
+      si/=n; sq/=n;                                   // remove DC (the centre stripe)
+      for(let i=0;i<n;i++){
+        const a=L[i]-si, b=R[i]-sq;
+        bi[i]=scope.swap?b:a; bq[i]=scope.swap?a:b;
+      }
+      const I=scope.iqI, Q=scope.iqQ; let p=scope.iqPos;
+      for(let i=0;i<n;i++){ I[p]=bi[i]; Q[p]=bq[i]; p=(p+1)%N; }
+      scope.iqPos=p;
+      try{ iqDemodBlock(bi.subarray(0,n), bq.subarray(0,n), oL, ib.sampleRate); oR.set(oL); }
+      catch(err){ oL.fill(0); oR.fill(0); console.error("IQ receiver:", err); }
+    };
+    state.srcNode.connect(sp);
+    try{ state.limiter.disconnect(state.postGain); }catch(e){}
+    sp.connect(state.postGain);
+    scope.sp=sp;
+  }
+  function iqTapStop(){
+    try{ if(scope.sp){ scope.sp.disconnect(); scope.sp.onaudioprocess=null; } }catch(e){}
+    try{ if(state.srcNode && scope.sp) state.srcNode.disconnect(scope.sp); }catch(e){}
+    try{ if(state.limiter && state.postGain) state.limiter.connect(state.postGain); }catch(e){}
+    scope.sp=null; scope.avg=null; scope.iqd=null;
+  }
+
+  function applyMonitorGain(){
+    if(!state.monitorGain) return;
+    state.monitorGain.gain.value = state.monitorOn ? state.monitorVol : 0;
+  }
+
+  function setSpan(v){
+    if(!SPANS[v]) return;
+    const wasIQ=isIQ();
+    scope.span=v;
+    try{ localStorage.setItem("c7300-span", v); }catch(e){}
+    if(scopeSpan.value!==v) scopeSpan.value=v;
+    iqSwapRow.style.display = isIQ() ? "" : "none";
+    document.querySelector(".scope-wrap").classList.toggle("scopeIQ", isIQ());
+    if(isIQ() && !wasIQ){
+      if(state.catOk && state.audioOk){ queueCat("Q91;"); }
+      iqTapStart();
+    } else if(!isIQ() && wasIQ){
+      if(state.catOk){ queueCat("Q90;"); }
+      iqTapStop();
+    }
+    applyMonitorGain();
+    clearWaterfall();
+  }
+
+  // One spectrum per animation frame, as dB values for each screen column
+  function computeColumns(nCols){
+    if(!state.analyser) return null;
+    if(!scope.cols || scope.cols.length!==nCols) scope.cols=new Float32Array(nCols);
+    const cols=scope.cols;
+    const fs=state.audioCtx.sampleRate;
+
+    if(isIQ()){
+      if(!scope.sp) iqTapStart();
+      if(!scope.iqI) return null;
+      const N=scope.iqN, re=scope.fftRe, im=scope.fftIm, w=scope.win;
+      let p=scope.iqPos;
+      for(let i=0;i<N;i++){
+        const I=scope.iqI[p], Q=scope.iqQ[p];
+        re[i]=I*w[i]; im[i]=Q*w[i];
+        p=(p+1)%N;
+      }
+      scope.fft(re,im);
+      if(!scope.avg) scope.avg=new Float64Array(N);
+      const avg=scope.avg, norm=1/(N*N*0.25);
+      for(let k=0;k<N;k++){
+        const kk=(k+N/2)%N;                       // fftshift: -fs/2 .. +fs/2
+        const pwr=(re[kk]*re[kk]+im[kk]*im[kk])*norm+1e-20;
+        avg[k]=avg[k]*0.6+pwr*0.4;
+      }
+      // DC spike in the middle: replace with neighbours
+      avg[N/2]=0.5*(avg[N/2-2]+avg[N/2+2]); avg[N/2-1]=avg[N/2-2]; avg[N/2+1]=avg[N/2+2];
+      for(let x=0;x<nCols;x++){
+        const a=Math.floor(x*N/nCols), b=Math.max(a+1,Math.floor((x+1)*N/nCols));
+        let m=0; for(let k=a;k<b;k++) if(avg[k]>m) m=avg[k];
+        cols[x]=10*Math.log10(m);
+      }
+    } else {
+      const an=state.analyser, n=an.frequencyBinCount;
+      if(!scope.fbuf || scope.fbuf.length!==n) scope.fbuf=new Float32Array(n);
+      an.getFloatFrequencyData(scope.fbuf);
+      const binHz=fs/an.fftSize, maxBin=Math.min(n, Math.ceil(SPANS[scope.span].hz/binHz));
+      for(let x=0;x<nCols;x++){
+        const a=Math.floor(x*maxBin/nCols), b=Math.max(a+1,Math.floor((x+1)*maxBin/nCols));
+        let m=-200; for(let k=a;k<b&&k<n;k++) if(scope.fbuf[k]>m) m=scope.fbuf[k];
+        cols[x]=Math.max(-200, m);
+      }
+    }
+    // Noise floor = median of the part of the view that carries signal.
+    // Above the radio's audio filter (e.g. 3.5-6 kHz) there is only silence;
+    // that must not count, or the passband noise is pushed off the top.
+    const sorted=Array.from(cols).filter(Number.isFinite).sort((p,q)=>p-q);
+    if(sorted.length){
+      const top=sorted[Math.floor(sorted.length*0.98)];
+      const active=sorted.filter(v=>v>top-45);
+      const f=active.length ? active[Math.floor(active.length*0.4)] : sorted[Math.floor(sorted.length*0.5)];
+      scope.floor = scope.floor*0.95 + f*0.05;
+      if(Math.abs(scope.floor-f)>30) scope.floor=f;
+    }
+    return cols;
+  }
+  const RANGE_DB=60;
+  const norm01=(db)=>clamp((db-(scope.floor-6))/RANGE_DB,0,1);
+
+  // Frequency (Hz) shown at fraction t (0..1) across the scope
+  function freqAt(t){
+    if(isIQ()){
+      const fs=state.audioCtx?state.audioCtx.sampleRate:48000;
+      return (t-0.5)*fs;                         // offset from the dial
+    }
+    const fs=state.audioCtx?state.audioCtx.sampleRate:48000;
+    return t*Math.min(SPANS[scope.span].hz, fs/2);
+  }
+
+  function drawSpectrum(){
+    const {ctx,w,h} = fitCss(specCanvas);
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle="rgba(0,0,0,0.35)";
+    ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle="rgba(255,255,255,0.08)";
+    ctx.lineWidth=1;
+    for(let i=1;i<6;i++){const y=h*i/6; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();}
+
+    const fontPx=11;
+    ctx.font=`${fontPx}px ui-monospace, Menlo, Consolas, monospace`;
+
+    // Frequency grid + labels
+    const fs=state.audioCtx?state.audioCtx.sampleRate:48000;
+    const spanHz = isIQ()? fs : Math.min(SPANS[scope.span].hz, fs/2);
+    // label spacing: the smallest step that leaves ~90 px between labels
+    const stepHz = [100,200,500,1000,2000,5000,10000,20000].find(st=>st/spanHz*w>=90) || 20000;
+    ctx.fillStyle="rgba(231,238,248,0.55)";
+    const f0=freqAt(0), f1=freqAt(1);
+    // In IQ view the grid sits on round radio frequencies (7.010, 7.020 ...)
+    const base = (isIQ() && state.catOk) ? state.hz-iqOff() : 0;
+    for(let f=Math.ceil((base+f0)/stepHz)*stepHz-base; f<=f1; f+=stepHz){
+      const x=(f-f0)/(f1-f0)*w;
+      ctx.strokeStyle = "rgba(255,255,255,0.08)";
+      ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke();
+      let lab;
+      if(isIQ()) lab = state.catOk ? ((state.hz-iqOff()+f)/1e6).toFixed(3) : (((f-iqOff())>0?"+":"")+((f-iqOff())/1000).toFixed(0)+"k");
+      else lab = f>=1000 ? (f/1000)+"k" : String(f);
+      const tw=ctx.measureText(lab).width;
+      if(x-tw/2>2 && x+tw/2<w-2) ctx.fillText(lab, x-tw/2, h-4);
+    }
+
+    if(isIQ()){                                   // where the dial (and the PC receiver) is
+      const xd=(iqOff()-f0)/(f1-f0)*w;
+      ctx.strokeStyle="rgba(250,204,21,0.7)"; ctx.setLineDash([3,3]);
+      ctx.beginPath(); ctx.moveTo(xd,0); ctx.lineTo(xd,h); ctx.stroke(); ctx.setLineDash([]);
+      const pb=iqPassband(), xa=(iqOff()+pb.lo+pb.shift-f0)/(f1-f0)*w, xb=(iqOff()+pb.hi+pb.shift-f0)/(f1-f0)*w;
+      ctx.fillStyle="rgba(250,204,21,0.12)"; ctx.fillRect(Math.min(xa,xb),0,Math.max(2,Math.abs(xb-xa)),h);
+    }
+    const cols = state.analyser ? computeColumns(Math.max(64,Math.floor(w))) : null;
+    if(cols){
+      ctx.beginPath();
+      for(let x=0;x<cols.length;x++){
+        const v=norm01(cols[x]);
+        const px=x*w/cols.length;
+        const y=h-fontPx-4 - v*(h-fontPx-4)*0.92;
+        if(x===0) ctx.moveTo(px,y); else ctx.lineTo(px,y);
+      }
+      ctx.strokeStyle="rgba(45,212,191,0.95)";
+      ctx.lineWidth=1.6;
+      ctx.stroke();
+
+      if(!isIQ()){
+        state.analyser.getByteTimeDomainData(state.timeData);
+        let sum=0;
+        for(const b of state.timeData){ const x=(b-128)/128; sum+=x*x; }
+        state.audRms=Math.sqrt(sum/state.timeData.length);
+      } else if(scope.iqI){
+        let sum=0; const I=scope.iqI, Q=scope.iqQ;
+        for(let i=0;i<I.length;i+=4) sum+=I[i]*I[i]+Q[i]*Q[i];
+        state.audRms=Math.min(1, Math.sqrt(sum/(I.length/4))*4);
+      }
+    }
+
+    ctx.fillStyle="rgba(231,238,248,0.85)";
+    ctx.font=`${Math.max(12,Math.floor(h*0.08))}px ui-monospace, Menlo, Consolas, monospace`;
+    ctx.fillText(isIQ() ? "IQ  SCOPE" : "AUDIO  SCOPE", Math.floor(w*0.03), Math.floor(h*0.14));
+    if(isIQ()){
+      ctx.font="11px ui-monospace, Menlo, Consolas, monospace";
+      ctx.fillStyle="rgba(231,238,248,0.6)";
+      const tip="click a signal to tune it in", tw=ctx.measureText(tip).width;
+      ctx.fillText(tip, w-tw-8, 16);
+    }
+  }
+
+  function clearWaterfall(){
+    try{ const c=wfCanvas.getContext("2d"); c.setTransform(1,0,0,1,0,0); c.fillStyle="#000"; c.fillRect(0,0,wfCanvas.width,wfCanvas.height); }catch(e){}
+  }
+
+  function drawWaterfall(){
+    const {ctx,pxW,pxH} = fitPx(wfCanvas);
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.imageSmoothingEnabled = false;
+    // Scroll existing image down by 1 pixel
+    ctx.drawImage(wfCanvas, 0, 0, pxW, pxH - 1, 0, 1, pxW, pxH - 1);
+
+    const cols = scope.cols;
+    if (state.analyser && cols){
+      const row = ctx.createImageData(pxW, 1);
+      const n = cols.length;
+      for (let x = 0; x < pxW; x++){
+        const idx = Math.min(n-1, Math.floor(x * n / pxW));
+        const v = Math.pow(norm01(cols[idx]), 1.6);
+        const o = x * 4;
+        row.data[o]   = Math.floor(255 * Math.pow(v, 2.2));
+        row.data[o+1] = Math.floor(255 * Math.pow(v, 0.9));
+        row.data[o+2] = Math.floor(60 * (1 - v) * Math.min(1, v * 8));
+        row.data[o+3] = 255;
+      }
+      ctx.putImageData(row, 0, 0);
+    } else {
+      ctx.fillStyle = "rgba(0,0,0,1)";
+      ctx.fillRect(0,0,pxW,1);
+    }
+  }
+
+  // Click to tune (IQ view): put the clicked signal on the dial frequency
+  function scopeClick(ev){
+    if(!isIQ() || !state.catOk) return;
+    const r=ev.currentTarget.getBoundingClientRect();
+    const t=(ev.clientX-r.left)/r.width;
+    const st=Math.max(1,state.step);
+    scheduleHz(Math.round((state.hz-iqOff()+freqAt(t))/st)*st);
+  }
+
+
+  function drawDial(){
+  const {ctx,w,h} = fitCss(dialCanvas);
+    ctx.clearRect(0,0,w,h);
+    const cx=w/2, cy=h/2;
+    const r=Math.min(w,h)*0.46;
+
+    const rot=state.dialAngle||0;            // knob rotation, follows the mouse
+    for(let i=0;i<120;i++){
+      const a=(i/120)*Math.PI*2 - Math.PI/2 + rot;
+      const major=(i%10===0);
+      const len=major ? r*0.12 : r*0.06;
+      const x1=cx+Math.cos(a)*r, y1=cy+Math.sin(a)*r;
+      const x2=cx+Math.cos(a)*(r-len), y2=cy+Math.sin(a)*(r-len);
+      ctx.strokeStyle=major ? "rgba(231,238,248,0.65)" : "rgba(231,238,248,0.25)";
+      ctx.lineWidth=major ? 2 : 1;
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    }
+
+    const mhz=state.hz/1e6;
+    ctx.fillStyle="rgba(231,238,248,0.85)";
+    ctx.font=`${Math.max(14,Math.floor(r*0.20))}px ui-monospace, Menlo, Consolas, monospace`;
+    const text=mhz.toFixed(6)+" MHz";
+    const tw=ctx.measureText(text).width;
+    ctx.fillText(text, cx-tw/2, cy+r*0.65);
+
+    const ang=rot - Math.PI/2;               // pointer turns with the knob, not with the frequency
+    ctx.strokeStyle="rgba(45,212,191,0.95)";
+    ctx.lineWidth=Math.max(3, r*0.03);
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(ang)*r*0.85, cy+Math.sin(ang)*r*0.85); ctx.stroke();
+    // finger dimple near the rim, like a real VFO knob
+    ctx.fillStyle="rgba(45,212,191,0.35)";
+    ctx.beginPath(); ctx.arc(cx+Math.cos(ang)*r*0.70, cy+Math.sin(ang)*r*0.70, r*0.07, 0, Math.PI*2); ctx.fill();
+
+    ctx.fillStyle="rgba(0,0,0,0.55)";
+    ctx.beginPath(); ctx.arc(cx,cy,r*0.20,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,0.15)";
+    ctx.lineWidth=2; ctx.stroke();
+
+    ctx.fillStyle="rgba(231,238,248,0.75)";
+    ctx.font=`${Math.max(12,Math.floor(r*0.12))}px ui-monospace, Menlo, Consolas, monospace`;
+    const st=`STEP ${state.step} Hz`;
+    const stw=ctx.measureText(st).width;
+    ctx.fillText(st, cx-stw/2, cy-r*0.60);
+  }
+
+  function loop(){
+    state.raf=requestAnimationFrame(loop);
+    drawSpectrum();
+       drawDial();
+    renderAudio();
+	drawWaterfall();
+drawWaterfallOverlay();
+
+  }
+
+  // ===== CAT (Web Serial @115200) =====
+  async function catConnect(){
+    if(!("serial" in navigator)){ alert("Web Serial not available. Use Chrome/Edge."); return; }
+    try{
+      setStatus("Requesting serial port…");
+      const port=await navigator.serial.requestPort();
+      await port.open({baudRate:115200, /* ignored by the USB virtual COM port */ dataBits:8, stopBits:1, parity:"none", flowControl:"none"});
+      state.port=port;
+      state.writer=port.writable.getWriter();
+      state.reader=port.readable.getReader();
+      setCatUi(true);
+      setStatus("CAT connected (USB).");
+
+      (async()=>{
+        const dec=new TextDecoder();
+        try{
+          while(true){
+            const {value,done}=await state.reader.read();
+            if(done) break;
+            if(value) handleCatIncoming(dec.decode(value,{stream:true}));
+          }
+        }catch(e){
+          console.error(e);
+        }finally{
+          await catDisconnect();
+        }
+      })();
+
+      queueCat("FA;"); queueCat("IF;"); queueCat("SM;");
+      if(isIQ() && state.audioOk) queueCat("Q91;");
+	  
+	  
+	 let tick = 0;
+state.poll = setInterval(()=>{
+  if(!state.catOk) return;
+
+  queueCat("IF;");
+  queueCat("SM;");
+
+  if ((++tick % 6) === 0){     // 6 * 350ms ≈ 2.1s
+    queueCat("MD;"); queueCat("Q1;"); queueCat("SS;");
+  }
+}, 350);
+
+
+	  
+	  
+	  
+	  
+
+
+    }catch(err){
+      console.error(err);
+      setStatus("CAT connect failed.");
+      alert("CAT connect failed: "+err.message);
+      setCatUi(false);
+    }
+  }
+
+  async function catDisconnect(){
+    try{
+      if(state.poll){clearInterval(state.poll); state.poll=null;}
+      if(state.reader){ try{await state.reader.cancel();}catch{} try{state.reader.releaseLock();}catch{} state.reader=null; }
+      if(state.writer){ try{state.writer.releaseLock();}catch{} state.writer=null; }
+      if(state.port){ try{await state.port.close();}catch{} state.port=null; }
+    }finally{
+      state.readBuf=""; state.q.length=0; state.inflight=false;
+      setCatUi(false);
+      setStatus("CAT disconnected.");
+    }
+  }
+
+  function queueCat(cmd){
+    if(!cmd.endsWith(";")) cmd+=";";
+    state.q.push(cmd);
+    pumpCat().catch(console.error);
+  }
+
+  async function pumpCat(){
+    if(!state.catOk || !state.writer) return;
+    if(state.inflight || !state.q.length) return;
+    state.inflight=true;
+    try{
+      const now=performance.now();
+      const gap=18;
+      const dt=now-state.lastWrite;
+      if(dt<gap) await new Promise(r=>setTimeout(r,gap-dt));
+      const enc=new TextEncoder();
+      const cmd=state.q.shift();
+      await state.writer.write(enc.encode(cmd));
+      state.lastWrite=performance.now();
+    }finally{
+      state.inflight=false;
+      if(state.q.length) pumpCat().catch(console.error);
+    }
+  }
+
+  function handleCatIncoming(chunk){
+    state.readBuf += chunk;
+    let i;
+    while((i=state.readBuf.indexOf(";"))!==-1){
+      const msg=state.readBuf.slice(0,i+1);
+      state.readBuf=state.readBuf.slice(i+1);
+      parseCat(msg.trim());
+    }
+  }
+
+  function parseCat(msg){
+    if(!msg || msg===";") return;
+    if(msg==="?;"){ setStatus("CAT error: ?;"); return; }
+    const c=msg.slice(0,2);
+
+    if(c==="FA"){
+      const hz=Number(msg.slice(2,-1));
+      if(Number.isFinite(hz) && hz>0 && !tuningNow()){ state.hz=hz; renderFreq(); }
+      return;
+    }
+    if(c==="SM"){
+      const v=msg.slice(2,-1);
+      renderSm(v===""?null:Number(v));
+      return;
+    }
+    if(c==="SP"){
+      const v=msg.slice(2,-1);
+      if(v==="0"||v==="1"){ state.split=(v==="1"); splitLabel.textContent=state.split?"ON":"OFF"; }
+      return;
+    }
+    if(c==="IF"){
+      const body=msg.slice(2,-1);
+      const f=Number(body.slice(0,11));
+      if(Number.isFinite(f) && f>0 && !tuningNow()){ state.hz=f; renderFreq(); }
+
+      const ritStr=body.slice(16,21);
+      const rit=Number(ritStr);
+      if(Number.isFinite(rit)){ state.rit=rit; ritLabel.textContent=String(rit); }
+
+      const txPos=11+5+5+1+1+1+2; // 27
+      const txChar=body.charAt(txPos);
+      setTxUi(txChar==="1");
+
+      const modeChar=body.charAt(txPos+1);
+     state.mode = modeChar || "—";
+state.md = Number(modeChar);   // keep md in sync with IF
+updateModeAuto();
+
+
+      const rxVfo=body.charAt(txPos+2);
+      state.vfoRx=(rxVfo==="1")?"B":"A";
+      vfoLabel.textContent=state.vfoRx;
+
+      const splitChar=body.charAt(txPos+4);
+      state.split=(splitChar==="1");
+      splitLabel.textContent=state.split?"ON":"OFF";
+      return;
+    }
+	
+	
+	if(c==="SW"){
+  const raw = msg.slice(2,-1);
+  if(raw===""){ renderSWR(null); return; }                 // RX returns SW; 
+  const v = Number(raw);
+  if(Number.isFinite(v)) { state.swr = v/100; renderSWR(state.swr); }
+  return;
+}
+
+
+	
+if (c === "MD"){
+  const v = Number(msg.slice(2,-1));
+  if (Number.isFinite(v)) state.md = v;
+  updateModeAuto();
+  return;
+}
+
+if (c === "Q1"){
+  const v = Number(msg.slice(2,-1));
+  if (Number.isFinite(v)) state.sideband = v;
+  updateModeAuto();
+  return;
+}
+
+if (c === "SS"){
+  const raw = msg.slice(2,-1);
+  if (raw !== "") state.ssSrc = Number(raw);
+  updateModeAuto();
+  return;
+}
+	
+	
+	
+	
+	
+  }
+
+  // While the dial is being turned (and briefly after), ignore frequency read-backs:
+  // a poll answered just before our FA; would otherwise pull the display back.
+  const tuningNow=()=>dragging || (performance.now()-state.lastLocalTune < 700);
+
+  // Throttled freq writes
+  let pending=null, timer=null;
+  function scheduleHz(hz){
+  if (state.bandMin != null && state.bandMax != null) {
+  hz = Math.min(state.bandMax, Math.max(state.bandMin, hz));
+}
+
+    state.hz=Math.round(hz);
+    state.lastLocalTune=performance.now();
+    renderFreq();
+    pending=state.hz;
+    if(!state.catOk) return;
+    if(timer) return;
+    timer=setTimeout(()=>{
+      timer=null;
+      if(pending!=null){ queueCat(hzToFA(pending)); pending=null; }
+    }, 90);
+  }
+
+  // ===== Audio (Web Audio) =====
+  async function enumerateAudio(){
+    const sel=audioDevice;
+    sel.innerHTML="";
+    try{
+      const devs=await navigator.mediaDevices.enumerateDevices();
+      const ins=devs.filter(d=>d.kind==="audioinput");
+      if(!ins.length){
+        const o=document.createElement("option"); o.value=""; o.textContent="No audio inputs found"; sel.appendChild(o);
+        return;
+      }
+      for(const d of ins){
+        const o=document.createElement("option");
+        o.value=d.deviceId;
+        o.textContent=d.label || `Audio input (${d.deviceId.slice(0,6)}…)`;
+        sel.appendChild(o);
+      }
+    }catch(e){
+      console.error(e);
+      const o=document.createElement("option"); o.value=""; o.textContent="Audio device list unavailable"; sel.appendChild(o);
+    }
+  }
+
+  async function audioConnect(){
+    try{
+      setStatus("Requesting audio…");
+      const deviceId=audioDevice.value || undefined;
+      const stream=await navigator.mediaDevices.getUserMedia({
+        audio: deviceId ? {deviceId:{exact:deviceId}, channelCount:{ideal:2}, echoCancellation:false, noiseSuppression:false, autoGainControl:false}
+                        : {channelCount:{ideal:2}, echoCancellation:false, noiseSuppression:false, autoGainControl:false}
+      });
+      const AudioContext=window.AudioContext||window.webkitAudioContext;
+      const ctx=new AudioContext({latencyHint:"interactive", sampleRate:48000});   // the QMX sends 48 kHz
+      const src=ctx.createMediaStreamSource(stream);
+      const an=ctx.createAnalyser();
+	  
+// analyser settings
+an.fftSize = 8192;   // ~6 Hz per bin, so a 3 kHz view still has fine detail
+an.smoothingTimeConstant = 0.75;
+
+await ctx.resume();
+
+// DSP loudness chain: preGain -> compressor -> limiter -> postGain -> speakers
+const pre = ctx.createGain();
+pre.gain.value = dbToGain(Number(boostDb.value)); // 0..30 dB
+
+const comp = ctx.createDynamicsCompressor();
+// Compressor: raises average loudness without harsh clipping
+comp.threshold.value = -28;  // dB
+comp.knee.value = 18;        // dB
+comp.ratio.value = 6;        // :1
+comp.attack.value = 0.003;   // seconds
+comp.release.value = 0.20;   // seconds
+
+const lim = ctx.createDynamicsCompressor();
+// Limiter: hard stop near 0 dBFS
+lim.threshold.value = -6;    // dB
+lim.knee.value = 0;          // dB
+lim.ratio.value = 20;        // :1
+lim.attack.value = 0.001;    // seconds
+lim.release.value = 0.08;    // seconds
+
+const post = ctx.createGain();
+// Your existing monitor checkbox/volume controls speakers level
+post.gain.value = audMonitor.checked ? Number(audMonVol.value) : 0;
+
+// Scope is fed from the raw input (see src.connect(an) below), so the boost/compressor does not flatten it
+src.connect(pre);
+pre.connect(comp);
+comp.connect(lim);
+src.connect(an);   // scope shows the radio's own audio (before the loudness boost/compressor)
+lim.connect(post);
+post.connect(ctx.destination);
+
+// Save nodes so sliders can update live
+state.preGain = pre;
+state.comp = comp;
+state.limiter = lim;
+state.postGain = post;
+state.monitorGain = post; // keep your existing toggle logic working
+
+
+state.monitorGain = post;
+
+state.monitorOn   = audMonitor.checked;
+state.monitorVol  = Number(audMonVol.value);
+  
+    
+      state.stream=stream;
+      state.audioCtx=ctx;
+      state.analyser=an;
+      state.fftData=new Uint8Array(an.frequencyBinCount);
+      state.timeData=new Uint8Array(an.fftSize);
+      state.srcNode=src;
+      setAudioUi(true);
+      if(isIQ()){ iqTapStart(); if(state.catOk) queueCat("Q91;"); }
+      applyMonitorGain();
+      setStatus("Audio connected.");
+    }catch(err){
+      console.error(err);
+      setStatus("Audio connect failed.");
+      alert("Audio connect failed: "+err.message);
+      setAudioUi(false);
+    }
+  }
+
+  async function audioStop(){
+    try{
+      if(state.stream) state.stream.getTracks().forEach(t=>t.stop());
+      if(state.audioCtx) await state.audioCtx.close();
+    }catch(e){
+      console.error(e);
+    }finally{
+      if(isIQ() && state.catOk) queueCat("Q90;");   // give the radio its normal audio back
+      iqTapStop(); state.srcNode=null; scope.iqI=null;
+      state.stream=null; state.audioCtx=null; state.analyser=null; state.fftData=null; state.timeData=null; state.audRms=0;
+      setAudioUi(false);
+      setStatus("Audio stopped.");
+	  state.monitorGain = null;
+
+    }
+  }
+
+  // ===== Dial interaction =====
+  let dragging=false, lastAngle=0;
+  function pointAngle(ev){
+    const r=dial.getBoundingClientRect();
+    const x=(ev.clientX-r.left)-r.width/2;
+    const y=(ev.clientY-r.top)-r.height/2;
+    return Math.atan2(y,x);
+  }
+  function deltaAngle(a,b){
+    let d=a-b;
+    while(d>Math.PI) d-=Math.PI*2;
+    while(d<-Math.PI) d+=Math.PI*2;
+    return d;
+  }
+  // The dial's rotation follows the mouse 1:1 (state.dialAngle). Frequency moves
+  // STEPS_PER_TURN tuning steps per full turn; fractions of a step are carried over,
+  // so slow, careful turns tune too (before, small moves were rounded away).
+  const STEPS_PER_TURN=200;
+  let stepAcc=0;
+  function applyDelta(da){
+    state.dialAngle += da;
+    stepAcc += (da/(Math.PI*2))*STEPS_PER_TURN;
+    const n=Math.trunc(stepAcc);
+    stepAcc -= n;
+    if(n) scheduleHz(state.hz + n*state.step);
+  }
+
+function dbToGain(db){ return Math.pow(10, db / 20); }
+
+
+const audMonitor = document.getElementById("audMonitor");
+const audMonVol  = document.getElementById("audMonVol");
+
+audMonitor.addEventListener("change", () => {
+  state.monitorOn = audMonitor.checked;
+  applyMonitorGain();
+});
+
+
+
+const boostDb    = document.getElementById("boostDb");
+const boostDbVal = document.getElementById("boostDbVal");
+
+boostDb.addEventListener("input", () => {
+  state.boostDb = Number(boostDb.value);
+  boostDbVal.textContent = String(state.boostDb);
+  if (state.preGain) state.preGain.gain.value = dbToGain(state.boostDb);
+});
+
+audMonVol.addEventListener("input", () => {
+  state.monitorVol = Number(audMonVol.value);
+  applyMonitorGain();
+});
+
+
+  dial.addEventListener("pointerdown",(ev)=>{ dial.setPointerCapture(ev.pointerId); dragging=true; lastAngle=pointAngle(ev); stepAcc=0; });
+  dial.addEventListener("pointermove",(ev)=>{ if(!dragging) return; const a=pointAngle(ev); const d=deltaAngle(a,lastAngle); lastAngle=a; applyDelta(d); });
+  dial.addEventListener("pointerup",()=>dragging=false);
+  dial.addEventListener("pointercancel",()=>dragging=false);
+  dial.addEventListener("wheel",(ev)=>{
+    ev.preventDefault();
+    const dir=ev.deltaY>0?-1:1;
+    const mul=ev.shiftKey?1:3;
+    state.dialAngle += dir*mul*(Math.PI*2)/STEPS_PER_TURN;   // turn the dial by the same amount
+    scheduleHz(state.hz + dir*state.step*mul);
+  },{passive:false});
+
+  // ===== UI wiring =====
+  btnSerial.addEventListener("click",catConnect);
+  btnSerialClose.addEventListener("click",catDisconnect);
+  btnAudio.addEventListener("click",audioConnect);
+  btnAudioStop.addEventListener("click",audioStop);
+
+  stepSel.addEventListener("change",()=>{ state.step=Number(stepSel.value)||10; });
+
+  vol.addEventListener("input",()=>{
+    const v=Number(vol.value); volVal.textContent=String(v);
+    if(state.catOk) queueCat("AG0"+pad(v,3)+";");
+  });
+  rfg.addEventListener("input",()=>{
+    const v=Number(rfg.value); rfgVal.textContent=String(v);
+    if(state.catOk) queueCat("RG"+pad(v,3)+";");
+  });
+
+  btnSetHz.addEventListener("click",()=>{
+    const hz=Number(catLine.value);
+    if(!Number.isFinite(hz)||hz<=0){ alert("Enter a valid frequency (Hz)."); return; }
+    scheduleHz(hz);
+    if(state.catOk) queueCat(hzToFA(hz));
+  });
+
+  btnTx.addEventListener("click",()=>queueCat("TX;"));
+  btnRx.addEventListener("click",()=>queueCat("RX;"));
+  btnVfoA.addEventListener("click",()=>queueCat("FR0;FT0;"));
+  btnVfoB.addEventListener("click",()=>queueCat("FR1;FT1;"));
+  btnSplit.addEventListener("click",()=>queueCat("SP"+(state.split?0:1)+";"));
+  btnQuery.addEventListener("click",()=>{ queueCat("FA;"); queueCat("IF;"); queueCat("SM;"); queueCat("SP;"); });
+  
+  queueCat("MD;"); queueCat("Q1;"); queueCat("SS;");
+
+  
+ const bands = [
+  { name:"160m", hz: 1836000,  min: 1800000,  max: 2000000  },
+  { name:"80m",  hz: 3560000,  min: 3500000,  max: 3800000  },
+  { name:"60m",  hz: 5357000,  min: 5351000,  max: 5366500 },
+  { name:"40m",  hz: 7030000,  min: 7000000,  max: 7200000  },
+  { name:"30m",  hz: 10106000, min: 10100000, max: 10150000 },
+  { name:"20m",  hz: 14060000, min: 14000000, max: 14350000 },
+  { name:"17m",  hz: 18096000, min: 18068000, max: 18168000 },
+  { name:"15m",  hz: 21060000, min: 21000000, max: 21450000 },
+  { name:"12m",  hz: 24906000, min: 24890000, max: 24990000 },
+  { name:"10m",  hz: 28060000, min: 28000000, max: 29700000 },
+  { name:"6m",   hz: 50100000, min: 50000000, max: 52000000 },
+];
+
+
+
+function applyMode(name){
+  state.uiMode = name;
+  setModeButtonsActive(name);
+  renderModeChip();
+
+  if(!state.catOk) return;
+
+  if(name === "CW"){
+    queueCat("MD3;");                 // CW
+    renderSWR(null);
+  }
+
+  if(name === "DIGI"){
+    queueCat("MD6;");                 // Digi/FSK base
+    queueCat("Q10;");                 // USB
+    queueCat("SS0;");                 // PC audio TX 
+  }
+
+  if(name === "USB"){
+    queueCat("MD6;");                 // Digi/SSB base
+    queueCat("Q10;");                 // USB
+    queueCat("SS2;");                 // Mic TX 
+  }
+
+  if(name === "LSB"){
+    queueCat("MD6;");                 // Digi/SSB base
+    queueCat("Q11;");                 // LSB
+    queueCat("SS2;");                 // Mic TX 
+  }
+
+  // Refresh status afterwards
+  queueCat("IF;"); queueCat("MD;"); queueCat("Q1;"); queueCat("SS;");
+}
+
+btnModeCw.addEventListener("click",  ()=>applyMode("CW"));
+btnModeDigi.addEventListener("click",()=>applyMode("DIGI"));
+btnModeUsb.addEventListener("click", ()=>applyMode("USB"));
+btnModeLsb.addEventListener("click", ()=>applyMode("LSB"));
+
+
+
+
+
+
+function buildBandButtons(){
+  const host = document.getElementById("bandBtns");
+  if (!host) return; // prevents crash if element not present
+  host.innerHTML = "";
+
+  for (const b of bands){
+    const btn = document.createElement("button");
+    btn.className = "btn";
+    btn.type = "button";
+    btn.textContent = b.name;
+
+    btn.addEventListener("click", () => {
+      state.bandMin = b.min ?? null;
+      state.bandMax = b.max ?? null;
+      state.bandName = b.name;
+
+      scheduleHz(b.hz);
+      if (state.catOk) queueCat(hzToFA(b.hz));
+    });
+
+    host.appendChild(btn);
+  }
+}
+
+function drawWaterfallOverlay(){
+  const {ctx,w,h} = fitCss(wfOverlay);
+  ctx.clearRect(0,0,w,h);
+
+  ctx.strokeStyle = "rgba(255,255,255,0.06)";
+  for(let i=1;i<10;i++){
+    const x = w*i/10;
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke();
+  }
+
+ // ctx.fillStyle = "rgba(231,238,248,0.75)";
+//  ctx.font = `${Math.max(12,Math.floor(h*0.08))}px ui-monospace, Menlo, Consolas, monospace`;
+//  ctx.fillText("WATERFALL", Math.floor(w*0.03), Math.floor(h*0.14));
+}
+
+  function renderSWR(v){
+  if(v == null || !Number.isFinite(v)){
+    swrVal.textContent = "—";
+    swrBar.style.width = "0%";
+    return;
+  }
+  swrVal.textContent = v.toFixed(2) + ":1";
+  // map 1.0..3.0 -> 0..100%
+  const pct = clamp((v - 1) / 2, 0, 1);
+  swrBar.style.width = (pct * 100).toFixed(1) + "%";
+}
+
+function setModeButtonsActive(name){
+  [btnModeCw,btnModeDigi,btnModeUsb,btnModeLsb].forEach(b => b.classList.remove("active"));
+  const map = {CW:btnModeCw, DIGI:btnModeDigi, USB:btnModeUsb, LSB:btnModeLsb};
+  map[name]?.classList.add("active");
+}
+
+function renderModeChip(){
+  modeChip.textContent = state.uiMode || "—";
+}
+
+
+
+function updateModeAuto(){
+  // Prefer explicit MD result; fall back to IF mode char if that’s all we’ve got
+  const md = Number.isFinite(state.md) ? state.md :
+             (state.mode && state.mode !== "—" ? Number(state.mode) : null);
+
+  let label = "—";
+
+  // MD: 3 CW, 7 CWR
+  if (md === 3 || md === 7){
+    label = "CW";
+  }
+  // MD: 6/9 are FSK variants; decide DIGI vs SSB using SS/Q1 
+  else if (md === 6 || md === 9){
+    const ss = state.ssSrc;               // 0 PC, 2 mic
+    const sb = (state.sideband === 1) ? "LSB" : "USB";
+
+    // If TX source is PC (or internal test tone), treat as DIGI
+    if (ss === 0 || ss === 1) label = "DIGI";
+    else label = sb;
+  }
+
+  state.uiMode = label;
+  modeChip.textContent = label;
+
+  // If you already added mode buttons, this will highlight the active one:
+  if (typeof setModeButtonsActive === "function") setModeButtonsActive(label);
+}
+
+
+
+
+  // ===== Init =====
+  setCatUi(false); setAudioUi(false); setTxUi(false);
+  renderFreq(); renderSm(null); renderAudio();
+  enumerateAudio();
+  navigator.mediaDevices?.addEventListener?.("devicechange", enumerateAudio);
+buildBandButtons();
+
+[btnTx,btnRx,btnVfoA,btnVfoB,btnSplit,btnQuery, btnModeCw,btnModeDigi,btnModeUsb,btnModeLsb]
+ .forEach(b => b.disabled = !state.catOk);
+
+
+
+
+  window.addEventListener("resize",()=>{ /* canvases auto-fit in draw loop */ });
+  scopeSpan.value=scope.span;
+  iqSwap.checked=scope.swap;
+  iqSwapRow.style.display = isIQ() ? "" : "none";
+  document.querySelector(".scope-wrap").classList.toggle("scopeIQ", isIQ());
+  scopeSpan.addEventListener("change",()=>setSpan(scopeSpan.value));
+  try{ const pv=localStorage.getItem("c7300-pitch"); if(pv) iqPitchBox.value=pv; }catch(e){}
+  iqPitchBox.addEventListener("change",()=>{ try{ localStorage.setItem("c7300-pitch", String(iqPitch())); }catch(e){} });
+  iqSwap.addEventListener("change",()=>{ scope.swap=iqSwap.checked; try{ localStorage.setItem("c7300-iqswap", scope.swap?"1":"0"); }catch(e){} scope.avg=null; clearWaterfall(); });
+  specCanvas.addEventListener("click",scopeClick);
+  document.querySelector(".wfWrap").addEventListener("click",scopeClick);
+  loop();
+
+  window.addEventListener("beforeunload", async()=>{
+    // Leave the radio in normal audio mode, not IQ
+    try{ if(isIQ() && state.writer) state.writer.write(new TextEncoder().encode("Q90;")); }catch{}
+    try{ cancelAnimationFrame(state.raf);}catch{}
+    try{ await audioStop(); }catch{}
+    try{ await catDisconnect(); }catch{}
+  });
+})();
+</script>
+</body>
+</html>
