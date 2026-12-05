@@ -738,19 +738,26 @@ function fitPx(canvas){
     scope.iqI=new Float32Array(N); scope.iqQ=new Float32Array(N); scope.iqPos=0;
     scope.fft=makeFFT(N); scope.fftRe=new Float64Array(N); scope.fftIm=new Float64Array(N);
     scope.win=new Float64Array(N); for(let i=0;i<N;i++) scope.win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1));
-    scope.avg=null; scope.iqd=null;
+    scope.avg=null; scope.iqd=null; scope.dcI=null; scope.dcQ=null;
     const bi=new Float32Array(B), bq=new Float32Array(B);
     const sp=state.audioCtx.createScriptProcessor(B,2,2);
     sp.onaudioprocess=(e)=>{
       const ib=e.inputBuffer, L=ib.getChannelData(0), R=ib.numberOfChannels>1?ib.getChannelData(1):L;
       const oL=e.outputBuffer.getChannelData(0), oR=e.outputBuffer.getChannelData(1);
       const n=L.length;
-      let si=0, sq=0; for(let i=0;i<n;i++){ si+=L[i]; sq+=R[i]; }
-      si/=n; sq/=n;                                   // remove DC (the centre stripe)
+      // Remove DC: the QMX's own oscillator leaks through and sits at the
+      // centre of the I/Q band whatever the dial says (worst on 15-10 m).
+      // A slow running average per channel (about 4 Hz corner at 48 kHz)
+      // tracks it smoothly; subtracting a per-block mean would leave steps
+      // at every block edge and spurs around the centre.
+      if(scope.dcI===null){ let si=0, sq=0; for(let i=0;i<n;i++){ si+=L[i]; sq+=R[i]; } scope.dcI=si/n; scope.dcQ=sq/n; }
+      let dI=scope.dcI, dQ=scope.dcQ;
       for(let i=0;i<n;i++){
-        const a=L[i]-si, b=R[i]-sq;
+        dI+=(L[i]-dI)*0.0005; dQ+=(R[i]-dQ)*0.0005;
+        const a=L[i]-dI, b=R[i]-dQ;
         bi[i]=scope.swap?b:a; bq[i]=scope.swap?a:b;
       }
+      scope.dcI=dI; scope.dcQ=dQ;
       const I=scope.iqI, Q=scope.iqQ; let p=scope.iqPos;
       for(let i=0;i<n;i++){ I[p]=bi[i]; Q[p]=bq[i]; p=(p+1)%N; }
       scope.iqPos=p;
@@ -818,8 +825,11 @@ function fitPx(canvas){
         const pwr=(re[kk]*re[kk]+im[kk]*im[kk])*norm+1e-20;
         avg[k]=avg[k]*0.6+pwr*0.4;
       }
-      // DC spike in the middle: replace with neighbours
-      avg[N/2]=0.5*(avg[N/2-2]+avg[N/2+2]); avg[N/2-1]=avg[N/2-2]; avg[N/2+1]=avg[N/2+2];
+      // Whatever is left of the oscillator spike in the middle: blank about
+      // +/-50 Hz by drawing a straight line between the bins either side,
+      // so it neither shows as a stripe nor upsets the noise floor / colours.
+      { const W=Math.max(3, Math.ceil(50/(fs/N))), c=N/2, a=avg[c-W-1], b=avg[c+W+1];
+        for(let k=-W;k<=W;k++) avg[c+k]=a+(b-a)*(k+W+1)/(2*W+2); }
       for(let x=0;x<nCols;x++){
         const a=Math.floor(x*N/nCols), b=Math.max(a+1,Math.floor((x+1)*N/nCols));
         let m=0; for(let k=a;k<b;k++) if(avg[k]>m) m=avg[k];
